@@ -28,8 +28,10 @@ RATE = 24000
 MAX_LEN = 800  # Silero dislikes very long chunks
 MAX_CHUNK = 200  # short chunks let another request's short phrase slip in between
 
-torch.set_num_threads(4)
 model = torch.package.PackageImporter(MODEL).load_pickle("tts_models", "model")
+# After the load: the Silero package itself calls torch.set_num_threads(1) when it is imported.
+# One core stays free for the rest of the machine (Home Assistant).
+torch.set_num_threads(max(1, (os.cpu_count() or 2) - 1))
 
 
 class ShortestFirst:
