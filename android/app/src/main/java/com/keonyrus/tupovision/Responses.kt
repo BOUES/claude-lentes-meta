@@ -18,7 +18,13 @@ import org.json.JSONObject
 class ApiException(val status: Int, message: String) : IOException(message)
 
 /** One finished exchange kept as text so follow-up questions have context. */
-data class Turn(val question: String, val answer: String)
+data class Turn(
+    val question: String,
+    val answer: String,
+    val photo: ByteArray? = null,
+    /** What was looked up on the phone for this answer. */
+    val lookedUp: String = "",
+)
 
 /**
  * The OpenAI Responses API called with a ChatGPT plan token. Plan usage only accepts streamed,

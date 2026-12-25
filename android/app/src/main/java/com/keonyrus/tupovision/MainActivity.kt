@@ -11,6 +11,8 @@ import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -131,6 +133,7 @@ class MainActivity : ComponentActivity() {
               onInstallMetaAi = ::openMetaAiInStore,
               onRegister = { Engine.register(this) },
               onUnregister = { Engine.unregister(this) },
+              onUpdateGlasses = { Engine.updateGlassesApp(this) },
               onSignIn = { Engine.signIn(this) },
               onStart = { Engine.start(::requestWearablesPermission) },
               onCopyLog = ::copyLog,
@@ -188,6 +191,8 @@ private fun UiState.engine(): AiEngine =
       else -> AiEngine.CHATGPT
     }
 
+private fun UiState.claudeReady() = if (claudeDirect) claudeKeySet else serverUrl.isNotBlank()
+
 private fun selectEngine(engine: AiEngine) {
   when (engine) {
     AiEngine.CLAUDE -> {
@@ -222,6 +227,7 @@ private fun Screen(
     onInstallMetaAi: () -> Unit,
     onRegister: () -> Unit,
     onUnregister: () -> Unit,
+    onUpdateGlasses: () -> Unit,
     onSignIn: () -> Unit,
     onStart: () -> Unit,
     onCopyLog: () -> Unit,
@@ -247,6 +253,13 @@ private fun Screen(
           Text(error, color = Warning)
           TextButton(onClick = { Engine.clearError() }) { Text(stringResource(R.string.got_it)) }
         }
+      }
+    }
+
+    if (state.glassesAppUpdate) {
+      Section(stringResource(R.string.glasses_update)) {
+        Text(stringResource(R.string.glasses_update_hint), style = MaterialTheme.typography.bodySmall, color = Muted)
+        Button(onClick = onUpdateGlasses) { Text(stringResource(R.string.glasses_update_open)) }
       }
     }
 
@@ -309,7 +322,7 @@ private fun ConversationCard(state: UiState, onStart: () -> Unit) {
   val engineReady =
       when (state.engine()) {
         AiEngine.GEMINI -> state.geminiKeySet
-        AiEngine.CLAUDE -> state.serverUrl.isNotBlank()
+        AiEngine.CLAUDE -> state.claudeReady()
         AiEngine.CHATGPT -> state.signedIn
       }
   val ready = engineReady && state.registered && state.permissionsGranted
@@ -343,6 +356,15 @@ private fun ConversationCard(state: UiState, onStart: () -> Unit) {
     if (state.partial.isNotEmpty()) Text("… ${state.partial}", color = Muted)
     if (state.question.isNotEmpty()) Bubble(state.question, mine = true)
     if (state.answer.isNotEmpty()) Bubble(state.answer, mine = false)
+    if (state.sources.isNotEmpty()) {
+      val uri = LocalUriHandler.current
+      Text(stringResource(R.string.sources), style = MaterialTheme.typography.bodySmall, color = Muted)
+      state.sources.forEach { source ->
+        TextButton(onClick = { runCatching { uri.openUri(source.url) } }) {
+          Text(source.title.ifBlank { source.url }, style = MaterialTheme.typography.bodySmall)
+        }
+      }
+    }
     val latency = state.latencyMs
     if (latency != null) {
       Text(
@@ -389,7 +411,7 @@ private fun SetupCard(
     onRegister: () -> Unit,
     onNotificationAccess: () -> Unit,
 ) {
-  val needsServer = state.engine() == AiEngine.CLAUDE && state.serverUrl.isBlank()
+  val needsServer = state.engine() == AiEngine.CLAUDE && !state.claudeReady()
   if (state.permissionsGranted && state.metaInstalled && state.registered && !needsServer) return
   Section(stringResource(R.string.setup)) {
     StatusLine(state.permissionsGranted, stringResource(R.string.setup_permissions))
@@ -400,7 +422,7 @@ private fun SetupCard(
     if (!state.metaInstalled) {
       OutlinedButton(onClick = onInstallMetaAi) { Text(stringResource(R.string.open_meta)) }
     }
-    StatusLine(!needsServer, stringResource(R.string.setup_server))
+    StatusLine(!needsServer, stringResource(if (state.claudeDirect) R.string.setup_key else R.string.setup_server))
     StatusLine(state.registered, stringResource(R.string.setup_linked, state.registration))
     if (!state.registered) {
       OutlinedButton(onClick = onRegister, enabled = state.permissionsGranted) {
@@ -449,6 +471,124 @@ private fun LaunchCard(state: UiState, onNotificationAccess: () -> Unit) {
 @Composable
 private fun ClaudeCard(state: UiState) {
   Section("Claude") {
+    Text(stringResource(R.string.claude_route), style = MaterialTheme.typography.bodySmall, color = Muted)
+    Choice(stringResource(R.string.route_api), state.claudeDirect, !state.running) { Engine.setClaudeDirect(true) }
+    Choice(stringResource(R.string.route_server), !state.claudeDirect, !state.running) { Engine.setClaudeDirect(false) }
+    HorizontalDivider(color = Color(0xFF3B3836))
+    if (state.claudeDirect) ClaudeApiSettings(state) else ClaudeServerSettings(state)
+    ClaudeConversationSettings(state)
+  }
+}
+
+@Composable
+private fun ClaudeApiSettings(state: UiState) {
+  if (state.claudeKeySet) {
+    StatusLine(true, stringResource(R.string.claude_key_saved))
+    Row {
+      OutlinedButton(onClick = { Engine.checkClaudeKey() }) { Text(stringResource(R.string.check_key)) }
+      Spacer(Modifier.width(8.dp))
+      TextButton(onClick = { Engine.clearClaudeKey() }) { Text(stringResource(R.string.delete_key)) }
+    }
+  } else {
+    var draft by remember { mutableStateOf("") }
+    OutlinedTextField(
+        value = draft,
+        onValueChange = { draft = it },
+        label = { Text(stringResource(R.string.claude_key)) },
+        supportingText = { Text(stringResource(R.string.claude_key_hint)) },
+        singleLine = true,
+        visualTransformation = PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        modifier = Modifier.fillMaxWidth(),
+    )
+    Button(
+        onClick = {
+          Engine.setClaudeKey(draft)
+          draft = ""
+        },
+        enabled = draft.isNotBlank(),
+    ) {
+      Text(stringResource(R.string.save_key))
+    }
+  }
+  if (state.claudeStatus.isNotEmpty()) Text(state.claudeStatus, style = MaterialTheme.typography.bodySmall)
+  Text(stringResource(R.string.claude_model), style = MaterialTheme.typography.bodySmall, color = Muted)
+  ClaudeApi.MODELS.forEach { model ->
+    Choice(stringResource(model.label), state.claudeModel == model.id, !state.running) {
+      Engine.setClaudeModel(model.id)
+    }
+  }
+  Text(stringResource(R.string.claude_api_hint), style = MaterialTheme.typography.bodySmall, color = Muted)
+  HorizontalDivider(color = Color(0xFF3B3836))
+  DataSwitch(R.string.use_calendar, R.string.use_calendar_hint, PhoneData.CALENDAR, state.useCalendar, !state.running) {
+    Engine.setUseCalendar(it)
+  }
+  DataSwitch(R.string.use_contacts, R.string.use_contacts_hint, PhoneData.CONTACTS, state.useContacts, !state.running) {
+    Engine.setUseContacts(it)
+  }
+  SettingSwitch(
+      title = stringResource(R.string.use_web),
+      subtitle = stringResource(R.string.use_web_hint),
+      checked = state.useWeb,
+      enabled = !state.running,
+      onChange = { Engine.setUseWeb(it) },
+  )
+  MemorySettings(state)
+}
+
+@Composable
+private fun MemorySettings(state: UiState) {
+  SettingSwitch(
+      title = stringResource(R.string.use_memory),
+      subtitle = stringResource(R.string.use_memory_hint),
+      checked = state.useMemory,
+      enabled = !state.running,
+      onChange = { Engine.setUseMemory(it) },
+  )
+  if (state.memory.isEmpty()) {
+    Text(stringResource(R.string.memory_empty), style = MaterialTheme.typography.bodySmall, color = Muted)
+    return
+  }
+  state.memory.forEach { fact ->
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+      Text("• " + fact.text, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+      TextButton(onClick = { Engine.forgetFact(fact.id) }) { Text(stringResource(R.string.memory_delete)) }
+    }
+  }
+  var sure by remember { mutableStateOf(false) }
+  OutlinedButton(onClick = { if (sure) Engine.clearMemory(); sure = !sure }) {
+    Text(stringResource(if (sure) R.string.memory_clear_sure else R.string.memory_clear))
+  }
+}
+
+/** Turning it on asks Android for the permission first. */
+@Composable
+private fun DataSwitch(
+    title: Int,
+    hint: Int,
+    permission: String,
+    checked: Boolean,
+    enabled: Boolean,
+    onChange: (Boolean) -> Unit,
+) {
+  val context = LocalContext.current
+  var denied by remember { mutableStateOf(false) }
+  val ask =
+      rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        denied = !granted
+        if (granted) onChange(true)
+      }
+  SettingSwitch(
+      title = stringResource(title),
+      subtitle = stringResource(hint) + if (denied) "\n" + stringResource(R.string.data_denied) else "",
+      checked = checked,
+      enabled = enabled,
+      onChange = { on -> if (on && !PhoneData.allowed(context, permission)) ask.launch(permission) else onChange(on) },
+  )
+}
+
+@Composable
+private fun ColumnScope.ClaudeServerSettings(state: UiState) {
     OutlinedTextField(
         value = state.serverUrl,
         onValueChange = { Engine.setServerUrl(it) },
@@ -478,6 +618,10 @@ private fun ClaudeCard(state: UiState) {
     if (state.serverStatus.isNotEmpty()) {
       Text(state.serverStatus, style = MaterialTheme.typography.bodySmall)
     }
+}
+
+@Composable
+private fun ColumnScope.ClaudeConversationSettings(state: UiState) {
     SettingSwitch(
         title = stringResource(R.string.continue_phrase),
         subtitle = stringResource(R.string.continue_phrase_hint),
@@ -508,16 +652,19 @@ private fun ClaudeCard(state: UiState) {
     val uri = LocalUriHandler.current
     Row {
       OutlinedButton(onClick = { Engine.resetClaude() }) { Text(stringResource(R.string.new_conversation)) }
-      Spacer(Modifier.width(8.dp))
-      OutlinedButton(onClick = { uri.openUri(state.serverUrl.trimEnd('/') + "/battery" + if (state.serverTokenSet) "#" + ClaudeServer.token else "") }) {
-        Text(stringResource(R.string.battery))
+      if (!state.claudeDirect) {
+        Spacer(Modifier.width(8.dp))
+        OutlinedButton(onClick = { uri.openUri(state.serverUrl.trimEnd('/') + "/battery" + if (state.serverTokenSet) "#" + ClaudeServer.token else "") }) {
+          Text(stringResource(R.string.battery))
+        }
       }
     }
-  }
 }
 
 @Composable
 private fun VoiceCard(state: UiState) {
+  // The natural voices live on the server.
+  val liveVoice = state.liveVoice && !state.claudeDirect
   Section(stringResource(R.string.voice)) {
     Picker(
         label = stringResource(R.string.speech_language),
@@ -549,15 +696,17 @@ private fun VoiceCard(state: UiState) {
           onChange = { Engine.setA2dpReply(it) },
       )
     }
-    SettingSwitch(
-        title = stringResource(R.string.live_voice),
-        subtitle =
-            stringResource(R.string.live_voice_hint),
-        checked = state.liveVoice,
-        enabled = !state.running,
-        onChange = { Engine.setLiveVoice(it) },
-    )
-    if (state.liveVoice) {
+    if (!state.claudeDirect) {
+      SettingSwitch(
+          title = stringResource(R.string.live_voice),
+          subtitle =
+              stringResource(R.string.live_voice_hint),
+          checked = state.liveVoice,
+          enabled = !state.running,
+          onChange = { Engine.setLiveVoice(it) },
+      )
+    }
+    if (liveVoice) {
       Picker(
           label = stringResource(R.string.live_voice_picker),
           current = state.geminiVoice,
@@ -578,7 +727,7 @@ private fun VoiceCard(state: UiState) {
       )
     }
     Picker(
-        label = if (state.liveVoice) stringResource(R.string.tts_voice_backup) else stringResource(R.string.tts_voice),
+        label = if (liveVoice) stringResource(R.string.tts_voice_backup) else stringResource(R.string.tts_voice),
         current = state.ttsVoice,
         defaultLabel = stringResource(R.string.by_default),
         options = state.ttsVoices,
@@ -586,14 +735,14 @@ private fun VoiceCard(state: UiState) {
         onPick = { Engine.setTtsVoice(it) },
     )
     Row(verticalAlignment = Alignment.CenterVertically) {
-      if (state.liveVoice) {
+      if (liveVoice) {
         OutlinedButton(onClick = { Engine.previewVoice(live = true) }, enabled = !state.running) {
           Text(stringResource(R.string.preview_live))
         }
         Spacer(Modifier.width(8.dp))
       }
       OutlinedButton(onClick = { Engine.previewVoice() }, enabled = !state.running) {
-        Text(if (state.liveVoice) stringResource(R.string.preview_phone) else stringResource(R.string.preview))
+        Text(if (liveVoice) stringResource(R.string.preview_phone) else stringResource(R.string.preview))
       }
     }
     Text(
@@ -782,19 +931,17 @@ private fun HelpCard() {
 }
 
 @Composable
-private fun EngineOption(state: UiState, engine: AiEngine, label: String) {
+private fun EngineOption(state: UiState, engine: AiEngine, label: String) =
+    Choice(label, state.engine() == engine, !state.running) { selectEngine(engine) }
+
+@Composable
+private fun Choice(label: String, selected: Boolean, enabled: Boolean, onPick: () -> Unit) {
   Row(
       modifier =
-          Modifier.fillMaxWidth()
-              .clickable(enabled = !state.running) { selectEngine(engine) }
-              .padding(vertical = 2.dp),
+          Modifier.fillMaxWidth().clickable(enabled = enabled, onClick = onPick).padding(vertical = 2.dp),
       verticalAlignment = Alignment.CenterVertically,
   ) {
-    RadioButton(
-        selected = state.engine() == engine,
-        onClick = { selectEngine(engine) },
-        enabled = !state.running,
-    )
+    RadioButton(selected = selected, onClick = onPick, enabled = enabled)
     Text(label, style = MaterialTheme.typography.bodyMedium)
   }
 }

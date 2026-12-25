@@ -1,11 +1,241 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Spoken phrases only; the interface is in English and Russian. -->
 <resources>
+    <string name="app_name">BYO AI Glasses</string>
+    <string name="version">Versión %1$s</string>
+    <string name="got_it">Entendido</string>
+
+    <!-- Conversation phases -->
+    <string name="phase_idle">Sin escuchar</string>
+    <string name="phase_connecting">Conectando con los lentes…</string>
+    <string name="phase_listening">Escuchando</string>
+    <string name="phase_thinking">Pensando…</string>
+    <string name="phase_speaking">Respondiendo</string>
+    <string name="phase_paused">En pausa</string>
+
+    <!-- Header -->
+    <string name="header_standby">Esperando que mantengas presionada la patilla</string>
+    <string name="header_linked">Lentes vinculados</string>
+    <string name="header_setup">Falta configurar</string>
+    <string name="glasses_level">Lentes: %1$d%%</string>
+    <string name="glasses_level_charging">Lentes: %1$d%% · cargando</string>
+
+    <!-- Conversation -->
+    <string name="talk">Hablar</string>
+    <string name="stop">Detener</string>
+    <string name="finish_setup">Primero termina la configuración de abajo.</string>
+    <string name="first_sound">Primer sonido a los %1$.1f s</string>
+    <string name="frame_description">Foto de la cámara de los lentes</string>
+
+    <!-- Setup -->
+    <string name="setup">Configuración</string>
+    <string name="setup_permissions">Permisos: Bluetooth y micrófono</string>
+    <string name="grant_permissions">Dar permisos</string>
+    <string name="setup_meta">App Meta AI instalada</string>
+    <string name="open_meta">Abrir Meta AI en Google Play</string>
+    <string name="setup_server">Servidor de Claude configurado (tarjeta Claude, abajo)</string>
+    <string name="setup_key">Clave de Claude guardada (tarjeta Claude, abajo)</string>
+    <string name="setup_linked">Lentes vinculados (%1$s)</string>
+    <string name="link_glasses">Vincular los lentes con Meta AI</string>
+    <string name="link_hint">Meta AI debe estar en modo desarrollador: Configuración → Información de la app, toca la versión 5 veces, activa Developer Mode e instala Device Access Toolkit. Si Meta AI dice “Error while opening link”, apaga y vuelve a encender el modo desarrollador.</string>
+
+    <string name="glasses_update">La cámara necesita una actualización</string>
+    <string name="glasses_update_hint">Los lentes piden actualizar la parte que da la cámara a las apps. Reinicia los lentes, abre Meta AI desde aquí y acepta la actualización.</string>
+    <string name="glasses_update_open">Actualizar en Meta AI</string>
+
+    <!-- Launch from the temple -->
+    <string name="launch">Iniciar desde la patilla</string>
+    <string name="launch_switch">Mantener presionado inicia la conversación</string>
+    <string name="launch_hint">En Meta AI: Mantener presionado → Música → Spotify. Presiona y Claude escucha; presiona otra vez y se detiene. Después de una actualización se reactiva solo al abrir la app.</string>
+    <string name="launch_watching">Vigilando: %1$s</string>
+    <string name="grant_notifications">Dar acceso a notificaciones</string>
+    <string name="notifications_hint">Se necesita para detectar cuando inicia Spotify; no se leen tus notificaciones. Si el interruptor está gris: Ajustes → Aplicaciones → BYO AI Glasses → ⋮ → Permitir ajustes restringidos.</string>
+    <string name="trigger_only">Spotify es solo un botón</string>
+    <string name="trigger_only_hint">No escucho música ahí: cualquier inicio llama a Claude, incluso con el teléfono en uso.</string>
+
+    <!-- Claude -->
+    <string name="claude_route">Cómo conectarse con Claude</string>
+    <string name="route_api">API de Claude: desde el teléfono, funciona en la calle con internet</string>
+    <string name="route_server">Mi propio servidor: una computadora que se queda encendida</string>
+    <string name="claude_key">Clave de la API de Claude</string>
+    <string name="claude_key_hint">Créala en platform.claude.com con un límite de gasto. Se guarda cifrada en este teléfono y solo se envía a Anthropic.</string>
+    <string name="claude_key_saved">Clave de Claude guardada en el teléfono</string>
+    <string name="check_key">Probar clave</string>
+    <string name="claude_key_ok">✓ La clave es válida. El saldo se comprueba con la primera pregunta.</string>
+    <string name="claude_model">Modelo</string>
+    <string name="model_haiku">Haiku 5.5: el más rápido y barato</string>
+    <string name="model_sonnet">Sonnet 5.6: más inteligente, cuesta más</string>
+    <string name="model_opus">Opus 5.6: el más inteligente y el más caro</string>
+    <string name="claude_api_hint">Cada pregunta se cobra a tu clave. Recuerda las últimas 10 preguntas hasta que se cierra la app, y lo que está en su memoria, aquí abajo, de forma permanente.</string>
+    <string name="use_calendar">Calendario</string>
+    <string name="use_calendar_hint">Pregunta “¿qué tengo mañana?”. Solo lectura. Lo que Claude consulta se envía a Anthropic para responderte.</string>
+    <string name="use_contacts">Contactos</string>
+    <string name="use_contacts_hint">Pregunta “¿cuál es el número de Ana?”. Solo lectura. Solo se envían a Anthropic las personas que Claude busca.</string>
+    <string name="data_denied">Android negó el permiso. Actívalo en Ajustes → Aplicaciones → BYO AI Glasses → Permisos.</string>
+    <string name="use_web">Buscar en internet</string>
+    <string name="use_web_hint">Para el clima, noticias, resultados o precios. Máximo 2 búsquedas por pregunta; cada una cuesta cerca de 1 centavo de dólar en tu clave. Dile tu ciudad, porque no sabe dónde estás.</string>
+    <string name="sources">Fuentes</string>
+    <string name="use_memory">Memoria</string>
+    <string name="use_memory_hint">Claude guarda lo que le cuentas y no cambia a cada rato: sobre ti, tu gente, mascotas, lugares y cosas. No reconoce a las personas por su cara. Quedan cifradas en este teléfono y se envían a Anthropic con cada pregunta. Una conversación nueva no las borra.</string>
+    <string name="memory_empty">Todavía no recuerda nada. Prueba con “recuerda que esta es mi bici”.</string>
+    <string name="memory_delete">Borrar</string>
+    <string name="memory_clear">Borrar todo</string>
+    <string name="memory_clear_sure">Toca otra vez para borrar todo</string>
+    <string name="server">Servidor</string>
+    <string name="server_token_saved">Token guardado. Una nueva cadena de conexión lo reemplaza.</string>
+    <string name="server_paste">Pega la cadena de conexión de install.sh: http://dirección:8787#token</string>
+    <string name="check_connection">Probar conexión</string>
+    <string name="delete_token">Borrar token</string>
+    <string name="server_checking">Comprobando…</string>
+    <string name="server_ok">✓ El servidor responde: %1$s</string>
+    <string name="server_failed">✗ Falló: %1$s. ¿Está encendido Tailscale en el teléfono?</string>
+    <string name="server_wrong_token">✗ Token incorrecto. Vuelve a pegar la cadena de conexión.</string>
+    <string name="server_model">modelo %1$s</string>
+    <string name="server_voice">voz natural</string>
+    <string name="server_home">casa inteligente</string>
+    <string name="continue_phrase">Déjame terminar la frase</string>
+    <string name="continue_phrase_hint">Después de tu pregunta la app escucha 1.5 s más. Si sigues hablando, Claude descarta la primera mitad y responde la pregunta completa. Con la API, la mitad descartada también puede cobrarse.</string>
+    <string name="auto_stop">Soltar los lentes tras 20 s de silencio</string>
+    <string name="auto_stop_hint">Como Meta AI: preguntas, la conversación se cierra y quedan libres la batería y el micrófono. También termina si dices “adiós Claude” o “eso es todo”.</string>
+    <string name="photo_session">Sesión con los lentes solo para fotos</string>
+    <string name="photo_session_hint">Ahorro de batería experimental: el enlace con la cámara se abre con la primera foto y dura hasta el final de la conversación; sin fotos no se abre. La primera foto tarda 1–2 s más.</string>
+    <string name="camera_hint">La cámara se enciende solo si hace falta: cuando dices “mira esto”, “¿qué ves?”, “¿qué es eso de ahí?”, o cuando Claude necesita ver. Toma una foto y se apaga.</string>
+    <string name="new_conversation">Nueva conversación</string>
+    <string name="battery">Batería</string>
+
+    <!-- Voice -->
+    <string name="voice">Voz</string>
+    <string name="speech_language">Idioma de la conversación</string>
+    <string name="speech_language_hint">Tú hablas y Claude responde en este idioma.</string>
+    <string name="as_phone_language">Como en el teléfono: %1$s</string>
+    <string name="glasses_mic">Micrófono de los lentes</string>
+    <string name="glasses_mic_hint">Apágalo si los lentes oyen peor que el teléfono: las respuestas sonarán más claras.</string>
+    <string name="a2dp">Respuestas con calidad completa (A2DP)</string>
+    <string name="a2dp_hint">Experimento: el micrófono de los lentes se libera durante la respuesta, así suena como música y no como llamada. Después vuelve el micrófono.</string>
+    <string name="live_voice">Voz natural (servidor)</string>
+    <string name="live_voice_hint">El servidor lee las respuestas (Silero o Gemini): suena más natural, pero empieza 1–4 s después. Si hay un error o no hay conexión, habla el teléfono. Silero solo habla ruso.</string>
+    <string name="live_voice_picker">Voz natural</string>
+    <string name="tts_engine">Motor de voz</string>
+    <string name="as_on_phone">Como en el teléfono</string>
+    <string name="tts_voice">Voz de las respuestas</string>
+    <string name="tts_voice_backup">Voz del teléfono (respaldo)</string>
+    <string name="by_default">Predeterminada</string>
+    <string name="preview_live">Natural</string>
+    <string name="preview_phone">Teléfono</string>
+    <string name="preview">Escuchar</string>
+    <string name="voices_hint">Las voces “en línea” de Google suelen sonar más naturales. Con el micrófono de los lentes el sonido es como de llamada, más apagado.</string>
+    <string name="wake_word">Palabra de activación (opcional)</string>
+    <string name="wake_word_hint">Vacía: responde a todo. Si la pones, ignora las demás frases.</string>
+    <string name="tts_voice_item">%1$s: %2$s, %3$s</string>
+    <string name="tts_online">en línea</string>
+    <string name="tts_offline">en el teléfono</string>
+    <string name="quality_very_high">calidad muy alta</string>
+    <string name="quality_high">calidad alta</string>
+    <string name="quality_normal">calidad normal</string>
+    <string name="voice_eugene">Eugene (Silero): local, sin límite, ruso</string>
+    <string name="voice_aidar">Aidar (Silero): local, sin límite, ruso</string>
+    <string name="voice_charon">Charon (Gemini): tranquila, 10 frases al día</string>
+    <string name="voice_puck">Puck (Gemini): animada</string>
+    <string name="voice_achird">Achird (Gemini): amable</string>
+    <string name="voice_orus">Orus (Gemini): firme</string>
+    <string name="voice_iapetus">Iapetus (Gemini): clara</string>
+    <string name="voice_algieba">Algieba (Gemini): suave</string>
+    <string name="voice_fenrir">Fenrir (Gemini): emotiva</string>
+    <string name="route_release">%1$s en %2$d ms</string>
+    <string name="route_mic_back">%1$s · micrófono en %2$d ms</string>
+    <string name="route_mic_lost">%1$s · micrófono en %2$d ms (no volvió)</string>
+
+    <!-- Help -->
+    <string name="help">Preguntas y problemas</string>
+    <string name="help_hint">Escribe en cualquier idioma. Abre un tema público en GitHub (necesitas cuenta), así que no incluyas datos personales ni la cadena de conexión.</string>
+    <string name="help_question">Hacer una pregunta</string>
+    <string name="help_problem">Reportar un problema</string>
+
+    <!-- More -->
+    <string name="more">Más</string>
+    <string name="app_language">Idioma de la app</string>
+    <string name="ai_engine">Motor de IA</string>
+    <string name="engine_claude">Claude (principal)</string>
+    <string name="engine_gemini">Gemini Live: voz en vivo, video todo el tiempo, clave de Gemini</string>
+    <string name="engine_chatgpt">ChatGPT: con tu plan de ChatGPT</string>
+    <string name="engine_claude_hint">La conexión se configura en la tarjeta Claude.</string>
+    <string name="gemini_key_saved">Clave de Gemini guardada en el teléfono</string>
+    <string name="delete_key">Borrar clave</string>
+    <string name="gemini_key">Clave de aistudio.google.com</string>
+    <string name="save_key">Guardar clave</string>
+    <string name="barge_in">Interrumpir con la voz</string>
+    <string name="barge_in_hint">Apágalo si el modelo se interrumpe solo.</string>
+    <string name="chatgpt_connected">Plan de ChatGPT conectado</string>
+    <string name="model">Modelo: %1$s</string>
+    <string name="sign_out">Cerrar sesión</string>
+    <string name="sign_in">Iniciar sesión en ChatGPT</string>
+    <string name="photo_mode">Foto en lugar de un cuadro de video</string>
+    <string name="photo_mode_hint">Más nítida para texto pequeño, pero más lenta.</string>
+    <string name="glasses_and_spotify">Lentes y Spotify</string>
+    <string name="link_state">Vínculo: %1$s</string>
+    <string name="glasses_online">Lentes en línea (dispositivos: %1$d)</string>
+    <string name="unlink">Desvincular los lentes</string>
+    <string name="trigger_app">App que activa (paquete)</string>
+    <string name="trigger_app_hint">Spotify es com.spotify.music. Se puede cambiar mientras el inicio desde la patilla está apagado.</string>
+    <string name="session_line">Sesión: %1$s · cámara: %2$s · imagen: %3$s</string>
+    <string name="log">Registro</string>
+    <string name="copy">Copiar</string>
+
+    <!-- Errors -->
+    <string name="err_permissions">Primero da los permisos de Bluetooth y micrófono</string>
+    <string name="err_signin_offline">ChatGPT: el navegador inició sesión, pero la app no pudo conectarse con auth.openai.com. Los detalles están abajo, en el registro.</string>
+    <string name="err_signin">Inicio de sesión en ChatGPT: %1$s</string>
+    <string name="err_gemini_key">Primero guarda una clave de la API de Gemini</string>
+    <string name="err_chatgpt">Primero inicia sesión en ChatGPT</string>
+    <string name="err_put_on">Primero ponte los lentes: el inicio desde la patilla sigue al dispositivo de audio Bluetooth que esté en uso</string>
+    <string name="err_notifications">El inicio desde la patilla necesita acceso a notificaciones. Dalo con el botón de abajo del interruptor.</string>
+    <string name="err_standby">No se pudo empezar a esperar el gesto: %1$s</string>
+    <string name="err_camera_gesture">No hay permiso permanente para la cámara. Inicia una vez desde la app y elige Permitir siempre en Meta AI.</string>
+    <string name="err_camera_denied">Meta AI no dio acceso a la cámara de los lentes</string>
+    <string name="err_glasses">Lentes: %1$s</string>
+    <string name="err_session">No se pudo abrir una sesión con los lentes: %1$s</string>
+    <string name="err_camera">La cámara de los lentes no está disponible: %1$s</string>
+    <string name="err_recognition">Este teléfono no tiene servicio de reconocimiento de voz</string>
+    <string name="err_mic">Sin acceso al micrófono</string>
+    <string name="err_limit">Se alcanzó el límite del plan de ChatGPT. Revisa chatgpt.com/settings/usage</string>
+    <string name="err_claude">Falló la solicitud al servidor de Claude: %1$s</string>
+    <string name="err_chatgpt_request">Falló la solicitud a ChatGPT: %1$s</string>
+    <string name="err_gemini_rejected">Gemini rechazó la clave: %1$s</string>
+    <string name="err_gemini_quota">Se alcanzó la cuota de Gemini: %1$s</string>
+    <string name="err_gemini_refused">Gemini rechazó la conexión: %1$s</string>
+    <string name="err_gemini_drops">La conexión con Gemini se corta constantemente: %1$s</string>
+    <string name="err_claude_key">Primero guarda una clave de la API de Claude</string>
+    <string name="err_api_key">Claude no aceptó la clave. Bórrala y vuelve a pegarla.</string>
+    <string name="err_api_credit">Tu cuenta de la API de Claude no tiene saldo. Agrega en platform.claude.com</string>
+    <string name="err_api_limit">Demasiadas solicitudes o llegaste al límite de gasto. Espera un poco o revisa tus límites.</string>
+    <string name="err_api_busy">Claude está saturado en este momento. Intenta de nuevo en un rato.</string>
+    <string name="err_api_network">Sin conexión con Claude: %1$s</string>
+    <string name="err_api_refused">Claude no quiso responder esta pregunta</string>
+    <string name="err_api">Falló la solicitud a Claude: %1$s</string>
+
+    <!-- Notification -->
+    <string name="notification_channel">Conversación</string>
+    <string name="notification_title">BYO AI Glasses está activa</string>
+    <string name="notification_text">En una conversación o esperando un gesto</string>
+
+    <!-- Spoken by the voice or sent to Claude, in the conversation language rather than the interface one. -->
     <string name="say_hello">¡Hola! Así sueno yo. ¿Te gusta esta voz?</string>
     <string name="say_wait">Un momento.</string>
-    <string name="say_no_glasses_mic">Las gafas no me dan el micrófono. Vuelve a conectar el Bluetooth. Mientras tanto escucho por el teléfono.</string>
-    <string name="say_no_glasses">Las gafas se han desconectado. Escucho por el teléfono.</string>
+    <string name="say_no_glasses_mic">Los lentes no me dan el micrófono. Vuelve a conectar el Bluetooth. Mientras tanto escucho por el teléfono.</string>
+    <string name="say_no_glasses">Los lentes se desconectaron. Escucho por el teléfono.</string>
     <string name="say_no_mic">No hay acceso al micrófono. Abre la aplicación en el teléfono.</string>
-    <string name="say_limit">Se ha alcanzado el límite de la suscripción.</string>
-    <string name="say_failed">La solicitud ha fallado.</string>
+    <string name="say_limit">Se alcanzó el límite de la suscripción.</string>
+    <string name="say_failed">La solicitud falló.</string>
+    <string name="say_api_key">La clave de Claude no funciona. Revísala en la aplicación.</string>
+    <string name="say_api_credit">Tu cuenta de Claude ya no tiene saldo.</string>
+    <string name="say_api_busy">Claude está ocupado o llegaste a un límite. Intenta de nuevo en un momento.</string>
+    <string name="say_api_network">No tengo conexión a internet.</string>
+    <string name="say_api_refused">Esa pregunta no la puedo responder.</string>
+    <string name="ask_frame">(una foto de la cámara para mi última pregunta)</string>
+    <string name="ask_no_frame">(la cámara no se encendió: %1$s; di brevemente por qué y responde sin foto)</string>
+    <string name="why_battery">%1$s, batería de los lentes %2$d%%</string>
+    <string name="why_link">los lentes se desconectaron del teléfono</string>
+    <string name="why_silent">la cámara no respondió</string>
+    <string name="why_session">no se abrió la sesión con los lentes (%1$s)</string>
+    <string name="why_photo">error de la foto: %1$s</string>
+    <string name="why_unknown">motivo desconocido</string>
 </resources>

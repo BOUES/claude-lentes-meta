@@ -9,6 +9,10 @@
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Optional, asked for only when the user lets Claude look things up there. Read only. -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+
     <!-- The conversation keeps running with the screen off and the phone in a pocket. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
@@ -48,9 +52,6 @@
         <!-- Ask Meta's SDK not to send its own analytics and crash reports from this app. -->
         <meta-data
             android:name="com.meta.wearable.mwdat.ANALYTICS_OPT_OUT"
-            android:value="true" />
-        <meta-data
-            android:name="com.meta.wearable.mwdat.CRASH_REPORTING_OPT_OUT"
             android:value="true" />
 
         <activity

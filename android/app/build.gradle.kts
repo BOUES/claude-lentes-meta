@@ -19,6 +19,7 @@ android {
     applicationId = "pl.hellopl.byoaiglasses"
     minSdk = 31
     targetSdk = 36
+    testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     // The build number grows with every CI run; VERSION_OFFSET shifts it (a repository variable).
     val buildNumber =
         (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0) +
@@ -71,7 +72,12 @@ android {
     sourceCompatibility = JavaVersion.VERSION_17
     targetCompatibility = JavaVersion.VERSION_17
   }
-  packaging { resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" } }
+  packaging { resources { excludes += setOf(
+      "/META-INF/{AL2.0,LGPL2.1}",
+      "/META-INF/{LICENSE,LICENSE.txt,LICENSE.md,NOTICE,NOTICE.txt,NOTICE.md,DEPENDENCIES,INDEX.LIST}",
+      "/META-INF/FastDoubleParser-*",
+      "/META-INF/versions/9/OSGI-INF/MANIFEST.MF",
+  ) } }
 }
 
 kotlin { compilerOptions { jvmTarget = JvmTarget.JVM_17 } }
@@ -84,6 +90,12 @@ dependencies {
   implementation(libs.androidx.browser)
   implementation(libs.kotlinx.coroutines.android)
   implementation(libs.okhttp)
+  implementation(libs.anthropic.java)
   implementation(libs.mwdat.core)
   implementation(libs.mwdat.camera)
+
+  testImplementation(libs.junit)
+  androidTestImplementation(libs.junit)
+  androidTestImplementation(libs.androidx.test.runner)
+  androidTestImplementation(libs.okhttp.mockwebserver)
 }

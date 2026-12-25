@@ -35,6 +35,7 @@ import com.meta.wearable.dat.core.types.RegistrationState
 import com.meta.wearable.dat.core.types.ChargingState
 import com.meta.wearable.dat.core.types.Device
 import com.meta.wearable.dat.core.types.DeviceIdentifier
+import com.meta.wearable.dat.core.types.DeviceSessionError
 import java.nio.ByteBuffer
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -106,6 +107,8 @@ data class UiState(
     /** Glasses battery in percent from the SDK; null until the glasses report it. */
     val glassesBattery: Int? = null,
     val glassesCharging: Boolean = false,
+    /** The glasses refuse the camera until Meta AI updates the toolkit's own part on them. */
+    val glassesAppUpdate: Boolean = false,
     /** Text-to-speech engine package; empty means the phone's default. */
     val ttsEngine: String = "",
     /** Voice name in that engine; empty means the engine's default for the language. */
@@ -118,6 +121,22 @@ data class UiState(
     val liveMode: Boolean = false,
     /** ai-glasses: off live mode, ask Claude on our server instead of ChatGPT. */
     val claudeMode: Boolean = true,
+    /** Claude: straight through the Claude API with the user's key (true) or through our server. */
+    val claudeDirect: Boolean = true,
+    val claudeKeySet: Boolean = false,
+    val claudeModel: String = ClaudeApi.DEFAULT_MODEL,
+    /** Claude may look things up in the phone's calendar and contacts. */
+    val useCalendar: Boolean = false,
+    val useContacts: Boolean = false,
+    /** Claude keeps lasting facts about the user on the phone. */
+    val useMemory: Boolean = true,
+    val memory: List<Memory.Fact> = emptyList(),
+    /** Claude may search the web; each search is charged. */
+    val useWeb: Boolean = true,
+    /** Web pages the last answer is based on. */
+    val sources: List<ClaudeApi.Source> = emptyList(),
+    /** Result of the last key check. */
+    val claudeStatus: String = "",
     val serverUrl: String = ClaudeServer.DEFAULT_URL,
     val serverTokenSet: Boolean = false,
     /** Result of the last server connection check. */
@@ -170,6 +189,7 @@ object Engine {
   private const val CAMERA_WAIT_MS = 6000L // camera start and the first frame
   private const val CAMERA_SETTLE_MS = 600L // a couple of frames for the exposure to settle
   private const val PHOTO_ON_DEMAND_MS = 8000L // standalone photo: start, capture, transfer
+  private const val EARLY_PHOTO_FAIL_MS = 3000L // a photo that failed sooner is worth another try
   private const val SESSION_WAIT_MS = 6000L // on-demand session: opened for a photo
   private const val LINK_WAIT_MS = 5000L // the glasses link dropped: wait for it to come back
   // Natural voice: the first phrase cannot take longer or there is silence; the rest is prepared
@@ -193,6 +213,9 @@ object Engine {
       )
   private const val GEMINI_KEY = "gemini_api_key"
   private const val SERVER_TOKEN = "server_token"
+  private const val CLAUDE_KEY = "claude_api_key"
+  private const val MAX_CLAUDE_HISTORY = 10
+  private const val MAX_LOOKED_UP = 4000 // characters kept with one answer
   // Lighter than the per-question frame: one of these goes up every second.
   private const val LIVE_JPEG_QUALITY = 65
 
@@ -235,6 +258,8 @@ object Engine {
   private var followUp: FollowUp? = null
   private var errorStreak = 0
   private val history = ArrayDeque<Turn>()
+  // Claude through the API: the server is not there to remember the conversation.
+  private val claudeHistory = ArrayDeque<Turn>()
   // Claude: auto-stop after silence, like Meta AI: call, ask, let go.
   private var lastActivityAt = 0L
   private var autoStopJob: Job? = null
@@ -287,6 +312,21 @@ object Engine {
           liveMode = prefs.getBoolean("live_mode", false),
           claudeMode = prefs.getBoolean("claude_mode", true),
           serverUrl = prefs.getString("server_url", null) ?: ClaudeServer.DEFAULT_URL,
+          // Whoever already uses a server keeps using it.
+          claudeDirect =
+              prefs.getBoolean(
+                  "claude_direct",
+                  (prefs.getString("server_url", null) ?: ClaudeServer.DEFAULT_URL).isBlank(),
+              ),
+          claudeKeySet = SecureStore.get(app, CLAUDE_KEY) != null,
+          claudeModel =
+              prefs.getString("claude_model", null)?.takeIf { id -> ClaudeApi.MODELS.any { m -> m.id == id } }
+                  ?: ClaudeApi.DEFAULT_MODEL,
+          useCalendar = prefs.getBoolean("use_calendar", false) && PhoneData.allowed(app, PhoneData.CALENDAR),
+          useMemory = prefs.getBoolean("use_memory", true),
+          memory = Memory.all(app),
+          useWeb = prefs.getBoolean("use_web", true),
+          useContacts = prefs.getBoolean("use_contacts", false) && PhoneData.allowed(app, PhoneData.CONTACTS),
           autoStop = prefs.getBoolean("auto_stop", true),
           continuePhrase = prefs.getBoolean("continue_phrase", true),
           sessionOnDemand = prefs.getBoolean("session_on_demand", true),
@@ -439,6 +479,8 @@ object Engine {
         )
     runCatching { Metrics.record(app, type, fields + context) }
         .onFailure { log("Metrics: ${it.message}") }
+    // Only our own server collects these; without one they stay on the phone.
+    if (s.serverUrl.isBlank() || claudeDirect()) return
     // Batch what piles up within a few seconds into one request.
     if (metricsFlush?.isActive == true) return
     metricsFlush =
@@ -557,6 +599,15 @@ object Engine {
       return
     }
     Wearables.startRegistration(activity)
+  }
+
+  /** Opens Meta AI where it updates the toolkit's part on the glasses. */
+  fun updateGlassesApp(activity: Activity) {
+    if (!wearablesReady) return
+    if (_state.value.running) stop()
+    Wearables.openDATGlassesAppUpdate(activity).onFailure { error, _ ->
+      fail(text(R.string.err_glasses, error.description))
+    }
   }
 
   fun unregister(activity: Activity) {
@@ -696,6 +747,117 @@ object Engine {
     prefs().edit().putBoolean("claude_mode", value).apply()
   }
 
+  fun setClaudeDirect(value: Boolean) {
+    update { it.copy(claudeDirect = value) }
+    prefs().edit().putBoolean("claude_direct", value).apply()
+  }
+
+  fun setClaudeModel(value: String) {
+    update { it.copy(claudeModel = value, claudeStatus = "") }
+    prefs().edit().putString("claude_model", value).apply()
+  }
+
+  /** The key stays on this phone, encrypted; it is only ever sent to Anthropic. */
+  fun setClaudeKey(value: String) {
+    val key = value.filterNot { it.isWhitespace() }
+    if (key.isEmpty()) return
+    SecureStore.put(app, CLAUDE_KEY, key)
+    update { it.copy(claudeKeySet = true, claudeStatus = "") }
+    log("Claude key saved")
+    checkClaudeKey()
+  }
+
+  fun clearClaudeKey() {
+    if (_state.value.running && claudeDirect()) stop()
+    SecureStore.put(app, CLAUDE_KEY, null)
+    ClaudeApi.forget()
+    update { it.copy(claudeKeySet = false, claudeStatus = "") }
+    log("Claude key deleted")
+  }
+
+  fun checkClaudeKey() {
+    update { it.copy(claudeStatus = text(R.string.server_checking)) }
+    scope.launch {
+      val status =
+          try {
+            val key = SecureStore.get(app, CLAUDE_KEY) ?: throw keyMissing()
+            ClaudeApi.check(key, _state.value.claudeModel)
+            text(R.string.claude_key_ok)
+          } catch (e: CancellationException) {
+            throw e
+          } catch (e: Exception) {
+            log("Claude key check: ${e.message}")
+            "✗ " + claudeError(e)
+          }
+      update { it.copy(claudeStatus = status) }
+    }
+  }
+
+  fun setUseCalendar(value: Boolean) {
+    prefs().edit().putBoolean("use_calendar", value).apply()
+    update { it.copy(useCalendar = value) }
+  }
+
+  fun setUseContacts(value: Boolean) {
+    prefs().edit().putBoolean("use_contacts", value).apply()
+    update { it.copy(useContacts = value) }
+  }
+
+  fun setUseMemory(value: Boolean) {
+    prefs().edit().putBoolean("use_memory", value).apply()
+    update { it.copy(useMemory = value) }
+  }
+
+  fun setUseWeb(value: Boolean) {
+    prefs().edit().putBoolean("use_web", value).apply()
+    update { it.copy(useWeb = value) }
+  }
+
+  fun forgetFact(id: Int) {
+    Memory.forget(app, id)
+    update { it.copy(memory = Memory.all(app)) }
+  }
+
+  fun clearMemory() {
+    Memory.clear(app)
+    update { it.copy(memory = emptyList()) }
+    log("Memory cleared")
+  }
+
+  /**
+   * What Claude may look up right now; the user can take a permission back at any time. [onLookUp]
+   * gets what was read, to keep with the answer. [quiet]: nothing is remembered from half a phrase.
+   */
+  private fun dataTools(quiet: CompletableDeferred<Unit>, onLookUp: (String) -> Unit): List<ClaudeApi.DataTool> = buildList {
+    if (_state.value.useMemory) addAll(Memory.tools(app))
+    if (_state.value.useCalendar && PhoneData.allowed(app, PhoneData.CALENDAR)) add(PhoneData.calendarTool(app))
+    if (_state.value.useContacts && PhoneData.allowed(app, PhoneData.CONTACTS)) add(PhoneData.contactsTool(app))
+  }.map { tool ->
+    // The log says that something was read, never what.
+    ClaudeApi.DataTool(tool.name, tool.description, tool.inputs, tool.required, tool.quiet) { input ->
+      withContext(Dispatchers.Main.immediate) { log("Claude uses ${tool.name}") }
+      if (tool.quiet) quiet.await()
+      val found = tool.run(input)
+      if (tool.quiet) update { it.copy(memory = Memory.all(app)) } else onLookUp("${tool.name} $input: $found")
+      found
+    }
+  }
+
+  private fun keyMissing() = ClaudeApi.Failure(ClaudeApi.Problem.KEY, "no key")
+
+  private fun claudeError(e: Exception): String {
+    val detail = e.message.orEmpty()
+    return when ((e as? ClaudeApi.Failure)?.problem) {
+      ClaudeApi.Problem.KEY -> text(R.string.err_api_key)
+      ClaudeApi.Problem.CREDIT -> text(R.string.err_api_credit)
+      ClaudeApi.Problem.LIMIT -> text(R.string.err_api_limit)
+      ClaudeApi.Problem.BUSY -> text(R.string.err_api_busy)
+      ClaudeApi.Problem.NETWORK -> text(R.string.err_api_network, detail)
+      ClaudeApi.Problem.REFUSED -> text(R.string.err_api_refused)
+      else -> text(R.string.err_api, detail)
+    }
+  }
+
   fun setTriggerOnly(value: Boolean) {
     update { it.copy(triggerOnly = value) }
     MediaWatch.triggerOnly = value
@@ -778,9 +940,15 @@ object Engine {
     }
   }
 
-  /** Forgets the conversation on the server; the next question starts fresh. */
+  /** Forgets the conversation; the next question starts fresh. */
   fun resetClaude() {
     history.clear()
+    claudeHistory.clear()
+    if (claudeDirect()) {
+      update { it.copy(question = "", answer = "", sources = emptyList(), frame = null) }
+      log("Claude: new conversation")
+      return
+    }
     scope.launch {
       runCatching { ClaudeServer.reset(_state.value.serverUrl) }
           .onSuccess { log("Claude: new conversation") }
@@ -954,6 +1122,10 @@ object Engine {
       fail(text(R.string.err_gemini_key))
       return
     }
+    if (claudeDirect() && !_state.value.claudeKeySet) {
+      fail(text(R.string.err_claude_key))
+      return
+    }
     if (!_state.value.liveMode && !_state.value.claudeMode && !_state.value.signedIn) {
       fail(text(R.string.err_chatgpt))
       return
@@ -1125,9 +1297,13 @@ object Engine {
   /** Claude mode (not Gemini Live): voice without the camera, camera on demand. */
   private fun claudeActive() = _state.value.claudeMode && !_state.value.liveMode
 
+  /** Claude through the API, without a server of ours. */
+  private fun claudeDirect() = claudeActive() && _state.value.claudeDirect
+
   private fun needsCamera(question: String): Boolean {
     val q = question.lowercase()
-    return CAMERA_WORDS.any { q.contains(it) }
+    if (CAMERA_WORDS.any { q.contains(it) }) return true
+    return speechLanguage().startsWith("es", ignoreCase = true) && CameraPhrases.pointsAtSomething(question)
   }
 
   /**
@@ -1212,8 +1388,13 @@ object Engine {
     photoSessionJobs +=
         scope.launch {
           opened.errors.collect {
-            cameraWhy = it.description
-            log("Session error: ${it.description}")
+            log("Session error: $it, ${it.description} (developer mode: ${Wearables.isDevMode})")
+            if (it == DeviceSessionError.DAT_APP_ON_THE_GLASSES_UPDATE_REQUIRED) {
+              cameraWhy = it.description
+              update { s -> s.copy(glassesAppUpdate = true) }
+            } else if (cameraWhy.isEmpty()) {
+              cameraWhy = it.description
+            }
           }
         }
     // The glasses closed the session: the conversation goes on, the next photo opens a new one.
@@ -1240,7 +1421,7 @@ object Engine {
       return null
     }
     log("Session for the photo in ${SystemClock.elapsedRealtime() - startedAt} ms")
-    update { it.copy(sessionState = "photo") }
+    update { it.copy(sessionState = "photo", glassesAppUpdate = false) }
     return opened
   }
 
@@ -1700,7 +1881,25 @@ object Engine {
         return
       }
     }
+    if (saysGoodbye(question)) {
+      endByVoice()
+      return
+    }
     turnJob = scope.launch { runTurn(question) }
+  }
+
+  private fun saysGoodbye(text: String) =
+      claudeActive() && speechLanguage().startsWith("es", ignoreCase = true) && EndPhrases.endsConversation(text)
+
+  /** A little later: this may run inside the recognizer's own callback. */
+  private fun endByVoice() {
+    log("Goodbye heard, stopping")
+    scope.launch {
+      delay(50)
+      if (!_state.value.running) return@launch
+      MediaWatch.beep(starting = false)
+      stop("voice")
+    }
   }
 
   private suspend fun runTurn(question: String) {
@@ -1713,6 +1912,7 @@ object Engine {
           phase = Phase.THINKING,
           question = question,
           answer = "",
+          sources = emptyList(),
           partial = "",
           latencyMs = null,
           routeDebug = "",
@@ -1741,6 +1941,25 @@ object Engine {
       update { it.copy(signedIn = ChatGptAuth.isSignedIn(app)) }
       shutdown()
       return false
+    }
+    if (e is ClaudeApi.Failure) {
+      fail(claudeError(e))
+      log("Claude API: ${e.problem} ${e.message}")
+      awaitMediaSwitch()
+      phoneSay(
+          spoken(
+              when (e.problem) {
+                ClaudeApi.Problem.KEY -> R.string.say_api_key
+                ClaudeApi.Problem.CREDIT -> R.string.say_api_credit
+                ClaudeApi.Problem.LIMIT, ClaudeApi.Problem.BUSY -> R.string.say_api_busy
+                ClaudeApi.Problem.NETWORK -> R.string.say_api_network
+                ClaudeApi.Problem.REFUSED -> R.string.say_api_refused
+                ClaudeApi.Problem.OTHER -> R.string.say_failed
+              },
+          ),
+      )
+      delay(250)
+      return true
     }
     val limit = e is ApiException && e.status == 429
     fail(
@@ -1796,8 +2015,12 @@ object Engine {
       metric("continue", mapOf("chars" to more.length))
       merges += 1
       question = "$question $more".trim()
+      if (saysGoodbye(question)) {
+        endByVoice()
+        return
+      }
       log("The question continues: $question")
-      update { it.copy(phase = Phase.THINKING, question = question, answer = "", partial = "", latencyMs = null) }
+      update { it.copy(phase = Phase.THINKING, question = question, answer = "", sources = emptyList(), partial = "", latencyMs = null) }
     }
   }
 
@@ -1868,9 +2091,16 @@ object Engine {
     var jpeg: ByteArray? = null
     var cameraTried = false
     suspend fun takePhoto() {
-      quiet.await()
-      awaitMediaSwitch()
+      // At once, while the app still listens for the rest of the phrase: a photo takes about 5 s.
+      val askedAt = SystemClock.elapsedRealtime()
       jpeg = frameOnDemand()
+      if (jpeg == null && SystemClock.elapsedRealtime() - askedAt < EARLY_PHOTO_FAIL_MS) {
+        // Refused right away, perhaps because the glasses' microphone was on: once more without it.
+        quiet.await()
+        awaitMediaSwitch()
+        log("Early photo failed, trying again with the microphone released")
+        jpeg = frameOnDemand()
+      }
       val preview = withContext(Dispatchers.Default) { jpeg?.let { Frames.preview(it) } }
       if (preview != null) update { it.copy(frame = preview, frameInfo = Frames.info) }
     }
@@ -1917,6 +2147,60 @@ object Engine {
         update { it.copy(phase = Phase.SPEAKING, latencyMs = latency) }
         metric("answer", mapOf("textMs" to textMs, "soundMs" to latency, "photo" to (jpeg != null)))
       }
+    }
+
+    if (claudeDirect()) {
+      fun photo() = ClaudeApi.Photo(jpeg, if (jpeg == null) spoken(R.string.ask_no_frame, noFrameReason()) else "")
+      val asked = ClaudeApi.header(question, speechLanguage(), cut)
+      val lookedUp = StringBuffer()
+      // With its picture and what was looked up: the next question is often about the same thing.
+      fun remember(answer: String) {
+        if (answer.isBlank()) return
+        claudeHistory.addLast(Turn(asked, answer, jpeg, lookedUp.toString().take(MAX_LOOKED_UP).trim()))
+        while (claudeHistory.size > MAX_CLAUDE_HISTORY) claudeHistory.removeFirst()
+      }
+      val answer =
+          try {
+            val key = SecureStore.get(app, CLAUDE_KEY) ?: throw keyMissing()
+            ClaudeApi.ask(
+                key = key,
+                model = _state.value.claudeModel,
+                history = claudeHistory.toList(),
+                question = asked,
+                photo = if (cameraTried) photo() else null,
+                takePhoto = {
+                  withContext(Dispatchers.Main.immediate) {
+                    log("Claude asked for the camera")
+                    jpeg = null
+                    takePhoto()
+                    photo()
+                  }
+                },
+                dataTools = dataTools(quiet) { lookedUp.append(it).append('\n') },
+                memory = _state.value.memory.takeIf { _state.value.useMemory },
+                web =
+                    ClaudeApi.Web(
+                            onSearch = { scope.launch { log("Claude searches the web") } },
+                            onSource = { source ->
+                              lookedUp.append("web: ${source.title} (${source.url}): ${source.cited}\n")
+                              update { s -> s.copy(sources = (s.sources + source).distinctBy { it.url }) }
+                            },
+                        )
+                        .takeIf { _state.value.useWeb },
+                onSentence = ::onSentence,
+            )
+          } catch (e: CancellationException) {
+            // Interrupted aloud: what was said counts. Dropped because the user went on: it does not.
+            if (quiet.isCompleted && streamed.get()) remember(_state.value.answer)
+            throw e
+          }
+      sentences.close()
+      // Until then the user may still go on, and this answer is dropped.
+      quiet.await()
+      remember(answer)
+      speaker.join()
+      endFiller()
+      return@coroutineScope
     }
 
     val url = _state.value.serverUrl
@@ -2133,7 +2417,7 @@ object Engine {
   }
 
   private fun liveVoiceOn(): Boolean =
-      _state.value.liveVoice && claudeActive() && voiceFitsLanguage()
+      _state.value.liveVoice && claudeActive() && !claudeDirect() && voiceFitsLanguage()
 
   /** Silero speaks Russian only; in other languages the phone speaks at once. */
   private fun voiceFitsLanguage(): Boolean =

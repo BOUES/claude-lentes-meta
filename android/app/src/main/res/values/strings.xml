@@ -37,6 +37,10 @@
     <string name="link_glasses">Link glasses through Meta AI</string>
     <string name="link_hint">Meta AI must be in developer mode: Settings → App Info, tap the version 5 times, turn on Developer Mode and install Device Access Toolkit. If Meta AI says “Error while opening link”, turn developer mode off and on again.</string>
 
+    <string name="glasses_update">The camera needs an update</string>
+    <string name="glasses_update_hint">The glasses ask for an update of the part that gives apps the camera. Restart the glasses, then open Meta AI from here and accept the update.</string>
+    <string name="glasses_update_open">Update in Meta AI</string>
+
     <!-- Launch from the temple -->
     <string name="launch">Launch from the temple</string>
     <string name="launch_switch">Long press starts a conversation</string>
@@ -48,6 +52,34 @@
     <string name="trigger_only_hint">I do not listen to music in it: any start calls Claude, even with the phone in use.</string>
 
     <!-- Claude -->
+    <string name="setup_key">Claude key saved (the Claude card below)</string>
+    <string name="claude_route">How to reach Claude</string>
+    <string name="route_api">Claude API: from the phone, works anywhere with internet</string>
+    <string name="route_server">My own server: a computer that stays on</string>
+    <string name="claude_key">Claude API key</string>
+    <string name="claude_key_hint">Create one at platform.claude.com with a spending limit. It is stored encrypted on this phone and goes only to Anthropic.</string>
+    <string name="claude_key_saved">Claude key saved on the phone</string>
+    <string name="check_key">Check key</string>
+    <string name="claude_key_ok">✓ The key is valid. Credit is checked with the first question.</string>
+    <string name="claude_model">Model</string>
+    <string name="model_haiku">Haiku 5.5: the fastest and cheapest</string>
+    <string name="model_sonnet">Sonnet 5.6: smarter, costs more</string>
+    <string name="model_opus">Opus 5.6: the smartest and most expensive</string>
+    <string name="claude_api_hint">Each question is charged to your key. It remembers the last 10 questions until the app closes, and what is in its memory below for good.</string>
+    <string name="use_calendar">Calendar</string>
+    <string name="use_calendar_hint">Ask “what do I have tomorrow?”. Read only. What Claude looks up is sent to Anthropic to answer you.</string>
+    <string name="use_contacts">Contacts</string>
+    <string name="use_contacts_hint">Ask “what is Ana’s number?”. Read only. Only the people Claude looks for are sent to Anthropic.</string>
+    <string name="data_denied">Android denied the permission. Turn it on in Settings → Apps → BYO AI Glasses → Permissions.</string>
+    <string name="use_web">Web search</string>
+    <string name="use_web_hint">For weather, news, results or prices. At most 2 searches per question; each costs about 1 US cent on your key. Tell it your city, it does not know where you are.</string>
+    <string name="sources">Sources</string>
+    <string name="use_memory">Memory</string>
+    <string name="use_memory_hint">Claude saves lasting things you tell it: about you, your people, pets, places and things. It does not recognise people by their face. They stay encrypted on this phone and go to Anthropic with each question. A new conversation does not delete them.</string>
+    <string name="memory_empty">Nothing remembered yet. Try “remember that this is my bike”.</string>
+    <string name="memory_delete">Delete</string>
+    <string name="memory_clear">Delete all</string>
+    <string name="memory_clear_sure">Tap again to delete everything</string>
     <string name="server">Server</string>
     <string name="server_token_saved">Token saved. A new connection string replaces it.</string>
     <string name="server_paste">Paste the connection string from install.sh: http://address:8787#token</string>
@@ -63,7 +95,7 @@
     <string name="continue_phrase">Let me finish the phrase</string>
     <string name="continue_phrase_hint">After your question the app listens 1.5 s more. If you go on, Claude drops the first half and answers the whole question.</string>
     <string name="auto_stop">Let go of the glasses after 20 s of silence</string>
-    <string name="auto_stop_hint">Like Meta AI: you ask, the conversation closes, the battery and the microphone are free.</string>
+    <string name="auto_stop_hint">Like Meta AI: you ask, the conversation closes, the battery and the microphone are free. In Spanish it also ends when you say “adiós Claude” or “eso es todo”.</string>
     <string name="photo_session">Glasses session for photos only</string>
     <string name="photo_session_hint">Battery experiment: the link to the glasses camera opens with the first photo and stays until the end of the conversation; without photos there is none. The first photo takes 1–2 s longer. Compare the drain in Battery with this on and off.</string>
     <string name="camera_hint">The camera turns on only when asked (“take a photo”, “what do I see”): one photo.</string>
@@ -122,10 +154,10 @@
     <string name="more">More</string>
     <string name="app_language">App language</string>
     <string name="ai_engine">AI engine</string>
-    <string name="engine_claude">Claude: your own server (main)</string>
+    <string name="engine_claude">Claude (main)</string>
     <string name="engine_gemini">Gemini Live: live voice, video all the time, Gemini key</string>
     <string name="engine_chatgpt">ChatGPT: on a ChatGPT plan</string>
-    <string name="engine_claude_hint">The server is set up in the Claude card.</string>
+    <string name="engine_claude_hint">The connection is set up in the Claude card.</string>
     <string name="gemini_key_saved">Gemini key saved on the phone</string>
     <string name="delete_key">Delete key</string>
     <string name="gemini_key">Key from aistudio.google.com</string>
@@ -172,6 +204,15 @@
     <string name="err_gemini_refused">Gemini refused the connection: %1$s</string>
     <string name="err_gemini_drops">The connection to Gemini keeps dropping: %1$s</string>
 
+    <string name="err_claude_key">Save a Claude API key first</string>
+    <string name="err_api_key">Claude did not accept the key. Delete it and paste it again.</string>
+    <string name="err_api_credit">No credit left on your Claude API account. Add some at platform.claude.com</string>
+    <string name="err_api_limit">Too many requests or the spending limit is reached. Wait a little or check your limits.</string>
+    <string name="err_api_busy">Claude is overloaded right now. Try again in a moment.</string>
+    <string name="err_api_network">No connection to Claude: %1$s</string>
+    <string name="err_api_refused">Claude declined to answer this question</string>
+    <string name="err_api">Claude request failed: %1$s</string>
+
     <!-- Notification -->
     <string name="notification_channel">Conversation</string>
     <string name="notification_title">BYO AI Glasses is running</string>
@@ -185,6 +226,11 @@
     <string name="say_no_mic">No access to the microphone. Open the app on the phone.</string>
     <string name="say_limit">The plan limit is reached.</string>
     <string name="say_failed">The request failed.</string>
+    <string name="say_api_key">The Claude key does not work. Check it in the app.</string>
+    <string name="say_api_credit">Your Claude account has no credit left.</string>
+    <string name="say_api_busy">Claude is busy or you reached a limit. Try again in a moment.</string>
+    <string name="say_api_network">I have no internet connection.</string>
+    <string name="say_api_refused">I can not answer that one.</string>
     <string name="ask_frame">(a picture from the camera for my last question)</string>
     <string name="ask_no_frame">(the camera did not turn on: %1$s; briefly say why and answer without a picture)</string>
     <string name="why_battery">%1$s, glasses battery %2$d%%</string>

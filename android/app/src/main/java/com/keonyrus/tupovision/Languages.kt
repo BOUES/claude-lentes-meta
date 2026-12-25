@@ -9,7 +9,7 @@ import android.os.LocaleList
 import java.util.Locale
 
 /**
- * Two independent languages: the interface (English or Russian, see res/values*) and the
+ * Two independent languages: the interface (English, Spanish or Russian, see res/values*) and the
  * conversation (any language the phone can recognise and speak).
  */
 object Languages {
@@ -24,7 +24,7 @@ object Languages {
 
   val options: List<Pair<String, String>> by lazy { TAGS.map { it to name(it) }.sortedBy { it.second } }
 
-  val interfaceOptions = listOf("en" to "English", "ru" to "Русский")
+  val interfaceOptions = listOf("en" to "English", "es" to "Español", "ru" to "Русский")
 
   /** The language's own name for itself. */
   fun name(tag: String): String {

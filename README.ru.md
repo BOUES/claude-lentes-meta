@@ -7,7 +7,7 @@
 (одно фото по просьбе), помнит разговор, ищет в интернете и, если захочешь, управляет Home Assistant.
 
 Сделано с помощью [Claude Code](https://claude.com/claude-code) на основе [Tupo Vision](https://github.com/KeonyRus/tupo_vision)
-(автор KeonyRus) · *[English](README.md) — основная версия*
+(автор KeonyRus) · *[English](README.original.md) — основная версия*
 
 > **Это эксперимент.** Проверено на одной паре Ray-Ban Meta Gen 1, телефоне Pixel (Android) и сервере на Linux.
 > Проект не связан с Anthropic и Meta.
