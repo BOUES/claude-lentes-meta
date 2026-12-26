@@ -4,7 +4,9 @@ App de Android para hablar con **Claude** desde unos lentes Ray-Ban Meta: ve lo 
 
 Es una adaptación de [BYO AI Glasses](https://github.com/hellopl/byo-ai-glasses) (licencia MIT). Este documento explica de dónde viene, qué se cambió y por qué, cómo quedó y cómo usarla.
 
-- **Solo quiero usarla:** lee [Instalación](#instalación) y [Cómo se usa](#cómo-se-usa), o la [guía en PDF](docs/Guia-Claude-en-tus-lentes.pdf).
+**[Descargar la app para Android (APK, versión 8)](https://github.com/bourbouze12/claude-lentes-meta/releases/tag/version-8)**
+
+- **Solo quiero usarla:** descarga la app y lee [Instalación](#instalación) y [Cómo se usa](#cómo-se-usa), o la [guía en PDF](docs/Guia-Claude-en-tus-lentes.pdf).
 - **Quiero entender o cambiar el código:** lee [Qué se cambió y por qué](#qué-se-cambió-y-por-qué) y [Para desarrolladores](#para-desarrolladores).
 
 > Proyecto personal y experimental, probado con unos Ray-Ban Meta Gen 2 y un Galaxy S26 Ultra con Android 16. No es un producto oficial de Meta ni de Anthropic.
@@ -102,14 +104,21 @@ La versión actual es la **8**, del 25 de diciembre de 2026.
 - Spotify instalado y con la sesión iniciada, para usar el gesto de la patilla.
 - Una clave de la API de Claude con saldo. Es distinta de la suscripción a Claude y se cobra por uso.
 - Una cuenta de desarrollador de Meta. Meta puede pedir verificar la identidad.
-- Una computadora para crear el archivo de instalación (APK). Después ya no hace falta.
 
-### 1. Crea el APK
+### 1. Instala la app
 
-El repositorio contiene el código, no el APK. Necesitas Git, un JDK 17 o posterior y el SDK de Android, que viene con [Android Studio](https://developer.android.com/studio). Cambia `RUTA-DEL-REPOSITORIO` por la dirección de esta página.
+1. En tu teléfono, abre la [página de descarga](https://github.com/bourbouze12/claude-lentes-meta/releases/tag/version-8) y baja `claude-lentes-v8.apk`. Pesa 128 MB.
+2. Ábrelo y acepta instalarlo. Android puede pedirte permiso para instalar apps desde el navegador.
+3. En Samsung, quizá debas apagar **Bloqueador automático** mientras instalas; después vuelve a encenderlo.
+
+Es una versión experimental con firma de desarrollo.
+
+#### Si prefieres crear el APK tú mismo
+
+Necesitas una computadora con Git, un JDK 17 o posterior y el SDK de Android, que viene con [Android Studio](https://developer.android.com/studio).
 
 ```powershell
-git clone RUTA-DEL-REPOSITORIO claude-lentes
+git clone https://github.com/bourbouze12/claude-lentes-meta claude-lentes
 cd claude-lentes\android
 $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
 .\gradlew.bat assembleDebug
@@ -117,9 +126,9 @@ $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
 
 En macOS o Linux, define `ANDROID_HOME` con la carpeta de tu SDK y usa `./gradlew assembleDebug`.
 
-El APK queda en `android/app/build/outputs/apk/debug/app-debug.apk`. Pásalo al teléfono y ábrelo para instalarlo. En Samsung, quizá debas apagar **Bloqueador automático** mientras instalas; después vuelve a encenderlo.
+El APK queda en `android/app/build/outputs/apk/debug/app-debug.apk`. Pásalo al teléfono y ábrelo para instalarlo.
 
-> **Para actualizar**, instala la versión nueva encima, creada en la misma computadora. Un APK de otra computadora lleva otra firma y Android lo rechazará. Desinstalar la app borra tu clave y tu memoria.
+> **Para actualizar**, instala la versión nueva encima, del mismo origen: siempre la de la página de descarga, o siempre la que creas en tu computadora. Si cambias de origen, la firma es otra y Android la rechazará. Desinstalar la app borra tu clave y tu memoria.
 
 ### 2. Prepara los lentes en Meta AI
 
@@ -235,7 +244,7 @@ El código principal está en `android/app/src/main/java/com/keonyrus/tupovision
 
 > Ejecuta `connectedDebugAndroidTest` **solo en un emulador**. En tu teléfono puede desinstalar la app y borrar tu clave y tu memoria.
 
-**Compilación en GitHub:** el proyecto original incluye `.github/workflows/android.yml`, que crea el APK al subir cambios en `android/`. En un repositorio privado consume minutos de GitHub Actions. Sin una clave de firma propia, esos APK no se instalan encima de los que creas en tu computadora.
+**Compilación en GitHub:** el proyecto original incluye `.github/workflows/android.yml`, que crea el APK al subir cambios en `android/`. Sin una clave de firma propia, esos APK no se instalan encima de los que creas en tu computadora.
 
 **Documentación original:** [README.original.md](README.original.md) (en inglés), [arquitectura](docs/ARCHITECTURE.md) e [instalación con servidor propio](docs/INSTALL.md). Describen el proyecto antes de estos cambios.
 
