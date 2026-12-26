@@ -4,7 +4,7 @@ App de Android para hablar con **Claude** desde unos lentes Ray-Ban Meta: ve lo 
 
 Es una adaptación de [BYO AI Glasses](https://github.com/hellopl/byo-ai-glasses) (licencia MIT). Este documento explica de dónde viene, qué se cambió y por qué, cómo quedó y cómo usarla.
 
-**[Descargar la app para Android (APK, versión 8)](https://github.com/bourbouze12/claude-lentes-meta/releases/tag/version-8)**
+**[Descargar la app para Android (APK, versión 8)](https://github.com/BOUES/claude-lentes-meta/releases/tag/version-8)**
 
 - **Solo quiero usarla:** descarga la app y lee [Instalación](#instalación) y [Cómo se usa](#cómo-se-usa), o la [guía en PDF](docs/Guia-Claude-en-tus-lentes.pdf).
 - **Quiero entender o cambiar el código:** lee [Qué se cambió y por qué](#qué-se-cambió-y-por-qué) y [Para desarrolladores](#para-desarrolladores).
@@ -107,7 +107,7 @@ La versión actual es la **8**, del 25 de diciembre de 2026.
 
 ### 1. Instala la app
 
-1. En tu teléfono, abre la [página de descarga](https://github.com/bourbouze12/claude-lentes-meta/releases/tag/version-8) y baja `claude-lentes-v8.apk`. Pesa 128 MB.
+1. En tu teléfono, abre la [página de descarga](https://github.com/BOUES/claude-lentes-meta/releases/tag/version-8) y baja `claude-lentes-v8.apk`. Pesa 128 MB.
 2. Ábrelo y acepta instalarlo. Android puede pedirte permiso para instalar apps desde el navegador.
 3. En Samsung, quizá debas apagar **Bloqueador automático** mientras instalas; después vuelve a encenderlo.
 
@@ -118,7 +118,7 @@ Es una versión experimental con firma de desarrollo.
 Necesitas una computadora con Git, un JDK 17 o posterior y el SDK de Android, que viene con [Android Studio](https://developer.android.com/studio).
 
 ```powershell
-git clone https://github.com/bourbouze12/claude-lentes-meta claude-lentes
+git clone https://github.com/BOUES/claude-lentes-meta claude-lentes
 cd claude-lentes\android
 $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
 .\gradlew.bat assembleDebug
